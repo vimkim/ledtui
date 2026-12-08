@@ -11,23 +11,49 @@ case "$MODE" in
 esac
 
 UNIT_PATH="${LEDTUI_UNIT_PATH:-/etc/systemd/system/ledtui-apply.service}"
+SYSTEM_BIN="${LEDTUI_SYSTEM_BIN:-/usr/local/bin/ledtui}"
 SKIP_RELOAD="${LEDTUI_SKIP_SYSTEM_RELOAD:-0}"
 CONFIG_HOME="${LEDTUI_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}"
 
 if [ -n "${LEDTUI_BIN:-}" ]; then
-    BIN_PATH="$LEDTUI_BIN"
+    SRC_BIN="$LEDTUI_BIN"
 elif [ -x "$HOME/.local/bin/ledtui" ]; then
-    BIN_PATH="$HOME/.local/bin/ledtui"
+    SRC_BIN="$HOME/.local/bin/ledtui"
+elif [ -x "./ledtui" ]; then
+    SRC_BIN="./ledtui"
 elif command -v ledtui >/dev/null 2>&1; then
-    BIN_PATH="$(command -v ledtui)"
+    SRC_BIN="$(command -v ledtui)"
 else
     echo "Error: ledtui binary not found; run 'just install' first." >&2
     exit 1
 fi
 
-if [ ! -x "$BIN_PATH" ]; then
-    echo "Error: ledtui binary is not executable: $BIN_PATH (run 'just install' first)." >&2
+if [ ! -x "$SRC_BIN" ]; then
+    echo "Error: ledtui binary is not executable: $SRC_BIN (run 'just install' first)." >&2
     exit 1
+fi
+
+SYS_BIN_DIR="$(dirname "$SYSTEM_BIN")"
+SYS_CHECK_DIR="$SYS_BIN_DIR"
+while [ ! -d "$SYS_CHECK_DIR" ] && [ "$SYS_CHECK_DIR" != "/" ]; do
+    SYS_CHECK_DIR="$(dirname "$SYS_CHECK_DIR")"
+done
+
+if [ "$SRC_BIN" != "$SYSTEM_BIN" ]; then
+    if [ ! -x "$SYSTEM_BIN" ] || ! cmp -s "$SRC_BIN" "$SYSTEM_BIN"; then
+        if [ -w "$SYS_CHECK_DIR" ] 2>/dev/null; then
+            install -Dm755 "$SRC_BIN" "$SYSTEM_BIN"
+        else
+            sudo install -Dm755 "$SRC_BIN" "$SYSTEM_BIN"
+        fi
+        echo "Installed system binary: $SYSTEM_BIN"
+    else
+        echo "System binary already up to date: $SYSTEM_BIN"
+    fi
+fi
+
+if [ "$SKIP_RELOAD" != "1" ] && command -v restorecon >/dev/null 2>&1; then
+    sudo restorecon "$SYSTEM_BIN"
 fi
 
 UNIT_CONTENT="[Unit]
@@ -37,7 +63,7 @@ After=systemd-udev-settle.service
 [Service]
 Type=oneshot
 Environment=XDG_CONFIG_HOME=${CONFIG_HOME}
-ExecStart=${BIN_PATH} ${MODE}
+ExecStart=${SYSTEM_BIN} ${MODE}
 
 [Install]
 WantedBy=multi-user.target"
@@ -58,7 +84,7 @@ else
         sudo mkdir -p "$UNIT_DIR"
         printf '%s\n' "$UNIT_CONTENT" | sudo tee "$UNIT_PATH" >/dev/null
     fi
-    echo "Installed systemd unit: $UNIT_PATH (ExecStart=${BIN_PATH} ${MODE})"
+    echo "Installed systemd unit: $UNIT_PATH (ExecStart=${SYSTEM_BIN} ${MODE})"
 fi
 
 if [ "$SKIP_RELOAD" != "1" ]; then

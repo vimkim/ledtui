@@ -421,16 +421,7 @@ func printUdevRule() {
 }
 
 func printSystemdUnit() {
-	binPath, err := os.Executable()
-	if err != nil || strings.Contains(binPath, "/go-build") {
-		binPath = "/usr/local/bin/ledtui"
-		if home, herr := os.UserHomeDir(); herr == nil {
-			cand := filepath.Join(home, ".local", "bin", "ledtui")
-			if _, serr := os.Stat(cand); serr == nil {
-				binPath = cand
-			}
-		}
-	}
+	const binPath = "/usr/local/bin/ledtui"
 	cfgDir, err := state.ConfigDir()
 	if err != nil {
 		cfgDir = "/root/.config/ledtui"
@@ -442,6 +433,7 @@ func printSystemdUnit() {
 		}
 	}
 
+	fmt.Println("# Install to /usr/local/bin/ledtui for SELinux compatibility: sudo install -Dm755 ~/.local/bin/ledtui /usr/local/bin/ledtui")
 	fmt.Println("# Save to /etc/systemd/system/ledtui-apply.service to restore saved state (or turn LEDs off) on boot:")
 	fmt.Println("sudo tee /etc/systemd/system/ledtui-apply.service <<'EOF'")
 	fmt.Println("[Unit]")

@@ -59,8 +59,13 @@ fi
 # 5. Boot service
 if [ -f "$UNIT_PATH" ]; then
     if [ "$UNIT_PATH" = "/etc/systemd/system/ledtui-apply.service" ]; then
-        if systemctl is-enabled "$(basename "$UNIT_PATH")" >/dev/null 2>&1; then
-            echo "[OK]   boot service: $UNIT_PATH (enabled)"
+        unit_name="$(basename "$UNIT_PATH")"
+        if systemctl is-enabled "$unit_name" >/dev/null 2>&1; then
+            if systemctl is-failed "$unit_name" >/dev/null 2>&1; then
+                echo "[WARN] boot service: $UNIT_PATH (enabled, last run failed — check 'journalctl -u ledtui-apply.service')"
+            else
+                echo "[OK]   boot service: $UNIT_PATH (enabled)"
+            fi
         else
             echo "[WARN] boot service: $UNIT_PATH present but not enabled (remedy: run 'just setup-boot')"
         fi
