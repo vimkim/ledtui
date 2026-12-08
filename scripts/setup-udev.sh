@@ -3,7 +3,7 @@ set -euo pipefail
 
 RULE_PATH="${LEDTUI_UDEV_RULE_PATH:-/etc/udev/rules.d/99-ledtui.rules}"
 SKIP_RELOAD="${LEDTUI_SKIP_SYSTEM_RELOAD:-0}"
-RULE_CONTENT='SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0db0", ATTRS{idProduct}=="0076", GROUP="wheel", MODE="0660"'
+RULE_CONTENT='SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0db0", ATTRS{idProduct}=="0076", GROUP="wheel", MODE="0660", RUN+="/usr/bin/setfacl -m g:wheel:rw $devnode"'
 
 RULE_DIR="$(dirname "$RULE_PATH")"
 CHECK_DIR="$RULE_DIR"
@@ -26,6 +26,6 @@ fi
 
 if [ "$SKIP_RELOAD" != "1" ]; then
     sudo udevadm control --reload-rules
-    sudo udevadm trigger --subsystem-match=hidraw
+    sudo udevadm trigger --action=change --subsystem-match=hidraw
     echo "Reloaded udev rules; wheel group now has rootless access to 0db0:0076."
 fi

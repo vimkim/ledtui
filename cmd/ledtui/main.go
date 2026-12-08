@@ -414,10 +414,10 @@ func cmdRename(args []string) error {
 }
 
 func printUdevRule() {
-	const rule = `SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0db0", ATTRS{idProduct}=="0076", GROUP="wheel", MODE="0660"`
+	const rule = `SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0db0", ATTRS{idProduct}=="0076", GROUP="wheel", MODE="0660", RUN+="/usr/bin/setfacl -m g:wheel:rw $devnode"`
 	fmt.Println("# Save to /etc/udev/rules.d/99-ledtui.rules (grants wheel group read/write access):")
 	fmt.Printf("echo '%s' | sudo tee /etc/udev/rules.d/99-ledtui.rules\n", rule)
-	fmt.Println("sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=hidraw")
+	fmt.Println("sudo udevadm control --reload-rules && sudo udevadm trigger --action=change --subsystem-match=hidraw")
 }
 
 func printSystemdUnit() {
