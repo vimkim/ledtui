@@ -98,3 +98,43 @@ func TestHexInputAndSliderAdjust(t *testing.T) {
 		t.Fatalf("expected R=250 after -5, got %d", mock.Applied[msi761.ZoneJAF].R)
 	}
 }
+
+func TestZoneRenameAndClear(t *testing.T) {
+	m, _ := newTestModel(t)
+
+	// Pressing 'n' on All Zones does not enter rename mode
+	m = sendRune(m, 'n')
+	if m.renameInputActive {
+		t.Fatal("rename mode should not open when All Zones is selected")
+	}
+
+	// Select zone 1 (JARGB_1), rename to "case"
+	m = sendKey(m, tea.KeyMsg{Type: tea.KeyDown})
+	m = sendRune(m, 'n')
+	if !m.renameInputActive {
+		t.Fatal("expected rename mode active for JARGB_1")
+	}
+	for _, r := range "case" {
+		m = sendRune(m, r)
+	}
+	m = sendKey(m, tea.KeyMsg{Type: tea.KeyEnter})
+
+	if m.renameInputActive {
+		t.Fatal("expected rename mode closed after Enter")
+	}
+	if got := m.State().Zones[msi761.ZoneJARGB1].Alias; got != "case" {
+		t.Fatalf("JARGB_1 alias = %q, want %q", got, "case")
+	}
+	view := m.View()
+	if !strings.Contains(view, "case") || !strings.Contains(view, "JARGB_1") {
+		t.Fatalf("expected alias and hardware label in view:\n%s", view)
+	}
+
+	// Open rename again, Ctrl+U clears buffer, Enter clears alias
+	m = sendRune(m, 'n')
+	m = sendKey(m, tea.KeyMsg{Type: tea.KeyCtrlU})
+	m = sendKey(m, tea.KeyMsg{Type: tea.KeyEnter})
+	if got := m.State().Zones[msi761.ZoneJARGB1].Alias; got != "" {
+		t.Fatalf("expected cleared alias, got %q", got)
+	}
+}

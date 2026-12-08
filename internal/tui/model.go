@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/vimkim/ledtui/internal/msi761"
@@ -31,21 +33,23 @@ type Options struct {
 
 // Model holds the interactive Bubble Tea state for ledtui.
 type Model struct {
-	backend         msi761.Backend
-	configDir       string
-	state           state.AppState
-	readOnly        bool
-	permHint        string
-	zones           []msi761.ZoneSpec
-	selectedZoneIdx int // 0 = All Zones, 1..N = individual zone
-	focusPane       int // 0 = Zones, 1 = Controls
-	selectedSlider  int // 0 = R, 1 = G, 2 = B, 3 = Brightness
-	hexInputActive  bool
-	hexBuffer       string
-	statusMsg       string
-	statusErr       bool
-	width           int
-	height          int
+	backend           msi761.Backend
+	configDir         string
+	state             state.AppState
+	readOnly          bool
+	permHint          string
+	zones             []msi761.ZoneSpec
+	selectedZoneIdx   int // 0 = All Zones, 1..N = individual zone
+	focusPane         int // 0 = Zones, 1 = Controls
+	selectedSlider    int // 0 = R, 1 = G, 2 = B, 3 = Brightness
+	hexInputActive    bool
+	hexBuffer         string
+	renameInputActive bool
+	renameBuffer      string
+	statusMsg         string
+	statusErr         bool
+	width             int
+	height            int
 }
 
 // NewModel constructs a Model from the provided Options.
@@ -89,6 +93,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.hexInputActive {
 			return m.handleHexKey(msg)
 		}
+		if m.renameInputActive {
+			return m.handleRenameKey(msg)
+		}
 		return m.handleNormalKey(msg)
 	}
 	return m, nil
@@ -122,6 +129,67 @@ func (m Model) handleHexKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		for _, r := range msg.Runes {
 			if isHexRune(r) && len(m.hexBuffer) < 6 {
 				m.hexBuffer += strings.ToUpper(string(r))
+			}
+		}
+		return m, nil
+	}
+	return m, nil
+}
+
+func (m Model) handleRenameKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.Type {
+	case tea.KeyCtrlC:
+		return m.quit()
+	case tea.KeyEsc:
+		m.renameInputActive = false
+		m.renameBuffer = ""
+		m.setStatus("Rename cancelled", false)
+		return m, nil
+	case tea.KeyCtrlU:
+		m.renameBuffer = ""
+		return m, nil
+	case tea.KeyBackspace, tea.KeyDelete:
+		runes := []rune(m.renameBuffer)
+		if len(runes) > 0 {
+			m.renameBuffer = string(runes[:len(runes)-1])
+		}
+		return m, nil
+	case tea.KeyEnter:
+		idx := m.selectedZoneIdx - 1
+		if idx < 0 || idx >= len(m.zones) {
+			m.renameInputActive = false
+			m.renameBuffer = ""
+			return m, nil
+		}
+		spec := m.zones[idx]
+		if err := m.state.SetAlias(spec.ID, m.renameBuffer); err != nil {
+			m.setStatus(err.Error(), true)
+			return m, nil
+		}
+		if m.configDir != "" {
+			if err := state.Save(m.configDir, m.state); err != nil {
+				m.setStatus(fmt.Sprintf("Save failed: %v", err), true)
+				return m, nil
+			}
+		}
+		alias := m.state.Zones[spec.ID].Alias
+		m.renameInputActive = false
+		m.renameBuffer = ""
+		if alias == "" {
+			m.setStatus(fmt.Sprintf("Cleared alias for %s", spec.Label), false)
+		} else {
+			m.setStatus(fmt.Sprintf("Renamed %s to %q", spec.Label, alias), false)
+		}
+		return m, nil
+	case tea.KeySpace:
+		if utf8.RuneCountInString(m.renameBuffer) < 24 {
+			m.renameBuffer += " "
+		}
+		return m, nil
+	case tea.KeyRunes:
+		for _, r := range msg.Runes {
+			if r != ',' && unicode.IsPrint(r) && utf8.RuneCountInString(m.renameBuffer) < 24 {
+				m.renameBuffer += string(r)
 			}
 		}
 		return m, nil
@@ -164,6 +232,15 @@ func (m Model) handleNormalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.hexInputActive = true
 		m.hexBuffer = ""
 		m.setStatus("Enter 6-digit hex color (RRGGBB), Enter to apply, Esc to cancel", false)
+	case "n":
+		if m.selectedZoneIdx == 0 {
+			m.setStatus("Select an individual zone to rename", false)
+		} else {
+			spec := m.zones[m.selectedZoneIdx-1]
+			m.renameInputActive = true
+			m.renameBuffer = m.state.Zones[spec.ID].Alias
+			m.setStatus(fmt.Sprintf("Rename %s (Enter save, empty clears, Esc cancel)", spec.Label), false)
+		}
 	case "R":
 		m.restoreFactory()
 	case "s":
@@ -225,7 +302,11 @@ func (m *Model) targetLabel() string {
 	}
 	idx := m.selectedZoneIdx - 1
 	if idx >= 0 && idx < len(m.zones) {
-		return m.zones[idx].Label
+		spec := m.zones[idx]
+		if alias := m.state.Zones[spec.ID].Alias; alias != "" {
+			return fmt.Sprintf("%s (%s)", alias, spec.Label)
+		}
+		return spec.Label
 	}
 	return "All Zones"
 }

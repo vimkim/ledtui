@@ -27,6 +27,7 @@ func TestSaveLoadRoundTripAndEffectiveColors(t *testing.T) {
 	}
 
 	st.Zones[msi761.ZoneJARGB1] = ZoneState{
+		Alias:      "case",
 		Enabled:    true,
 		Color:      msi761.RGB{R: 200, G: 100, B: 50},
 		Brightness: 50,
@@ -43,6 +44,9 @@ func TestSaveLoadRoundTripAndEffectiveColors(t *testing.T) {
 	loaded, err := Load(dir)
 	if err != nil {
 		t.Fatalf("Load after Save failed: %v", err)
+	}
+	if loaded.Zones[msi761.ZoneJARGB1].Alias != "case" {
+		t.Fatalf("JARGB1 alias = %q, want %q", loaded.Zones[msi761.ZoneJARGB1].Alias, "case")
 	}
 
 	eff := loaded.EffectiveColors()
@@ -103,4 +107,59 @@ func TestConfigDirRespectsXDG(t *testing.T) {
 		t.Fatalf("ConfigDir = %q, want %q", got, want)
 	}
 	_ = os.RemoveAll(custom)
+}
+
+func TestSetAliasAndResolveZoneToken(t *testing.T) {
+	st := DefaultState()
+	if err := st.SetAlias(msi761.ZoneJARGB1, " case "); err != nil {
+		t.Fatalf("SetAlias valid failed: %v", err)
+	}
+	if err := st.SetAlias(msi761.ZoneJARGB3, "cpu"); err != nil {
+		t.Fatalf("SetAlias valid failed: %v", err)
+	}
+	if st.Zones[msi761.ZoneJARGB1].Alias != "case" {
+		t.Fatalf("expected trimmed alias 'case', got %q", st.Zones[msi761.ZoneJARGB1].Alias)
+	}
+
+	// Reject comma, too-long, and collision with another zone's ID/label/alias.
+	if err := st.SetAlias(msi761.ZoneJARGB2, "a,b"); err == nil {
+		t.Fatal("expected error for comma in alias")
+	}
+	if err := st.SetAlias(msi761.ZoneJARGB2, "1234567890123456789012345"); err == nil {
+		t.Fatal("expected error for >24 char alias")
+	}
+	if err := st.SetAlias(msi761.ZoneJARGB2, "CASE"); err == nil {
+		t.Fatal("expected collision error for duplicate alias")
+	}
+	if err := st.SetAlias(msi761.ZoneJARGB2, "jaf"); err == nil {
+		t.Fatal("expected collision error with another zone ID")
+	}
+	if err := st.SetAlias(msi761.ZoneJARGB2, "JARGB_3"); err == nil {
+		t.Fatal("expected collision error with another zone Label")
+	}
+
+	// Token resolution across ID, label, and alias (case-insensitive)
+	for _, tc := range []struct {
+		tok  string
+		want msi761.ZoneID
+	}{
+		{"jargb1", msi761.ZoneJARGB1},
+		{"JARGB_1", msi761.ZoneJARGB1},
+		{"Case", msi761.ZoneJARGB1},
+		{"CPU", msi761.ZoneJARGB3},
+		{"jaf", msi761.ZoneJAF},
+	} {
+		got, ok := st.ResolveZoneToken(tc.tok)
+		if !ok || got != tc.want {
+			t.Fatalf("ResolveZoneToken(%q) = (%q, %v), want (%q, true)", tc.tok, got, ok, tc.want)
+		}
+	}
+
+	// Clear alias
+	if err := st.SetAlias(msi761.ZoneJARGB1, ""); err != nil {
+		t.Fatalf("clearing alias failed: %v", err)
+	}
+	if _, ok := st.ResolveZoneToken("case"); ok {
+		t.Fatal("cleared alias should no longer resolve")
+	}
 }

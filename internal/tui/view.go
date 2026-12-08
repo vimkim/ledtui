@@ -39,6 +39,9 @@ func (m Model) View() string {
 
 	if totalW >= 72 {
 		leftW := 34
+		if totalW >= 78 {
+			leftW = 36
+		}
 		rightW := totalW - leftW - 1
 		left := m.renderZonesPane(leftW)
 		right := m.renderControlsPane(rightW)
@@ -171,9 +174,13 @@ func (m Model) renderZonesPane(width int) string {
 		if !zs.Enabled {
 			hex = "OFF    "
 		}
-		rowText := fmt.Sprintf("%s%s %-7s %s %s %3d%%", cursor, ind, z.Label, swatch, hex, zs.Brightness)
+		rowText := fmt.Sprintf("%s%s %-8s %s %s %3d%%", cursor, ind, truncateDisplay(m.state.DisplayName(z), 8), swatch, hex, zs.Brightness)
 		lines = append(lines, m.styleZoneRow(rowText, m.selectedZoneIdx == rowIdx, innerW))
-		desc := lipgloss.NewStyle().Foreground(colorSubtle).Render("    " + z.Description)
+		descText := z.Description
+		if zs.Alias != "" {
+			descText = z.Label + " · " + z.Description
+		}
+		desc := lipgloss.NewStyle().Foreground(colorSubtle).Render("    " + descText)
 		lines = append(lines, desc)
 	}
 
@@ -294,6 +301,16 @@ func (m Model) renderControlsPane(width int) string {
 		blocks = append(blocks, "", hexBox)
 	}
 
+	if m.renameInputActive && m.selectedZoneIdx > 0 && m.selectedZoneIdx <= len(m.zones) {
+		label := m.zones[m.selectedZoneIdx-1].Label
+		renameBox := lipgloss.NewStyle().
+			Border(lipgloss.NormalBorder()).
+			BorderForeground(colorAccent).
+			Padding(0, 1).
+			Render(fmt.Sprintf("Rename %s: %s_", label, m.renameBuffer))
+		blocks = append(blocks, "", renameBox)
+	}
+
 	return lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(borderColor).
@@ -315,12 +332,23 @@ func (m Model) renderStatusBar(width int) string {
 }
 
 func (m Model) renderHelpFooter(width int) string {
-	help := "↑↓/jk nav • tab pane • ←→/hl ±5 • H/L ±15 • [/] ±1 • space toggle • x all off • 0-9 presets • # hex • R factory • q quit"
+	help := "↑↓/jk nav • tab pane • ←→/hl ±5 • H/L ±15 • [/] ±1 • space toggle • x all off • 0-9 presets • # hex • n rename • R factory • q quit"
 	return lipgloss.NewStyle().
 		Foreground(colorSubtle).
 		Width(width).
 		Padding(0, 1).
 		Render(help)
+}
+
+func truncateDisplay(s string, maxRunes int) string {
+	runes := []rune(s)
+	if len(runes) <= maxRunes {
+		return s
+	}
+	if maxRunes <= 1 {
+		return string(runes[:maxRunes])
+	}
+	return string(runes[:maxRunes-1]) + "…"
 }
 
 func renderSwatch(c msi761.RGB) string {

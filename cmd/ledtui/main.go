@@ -62,6 +62,8 @@ func run(args []string) error {
 		return cmdRestore(*deviceFlag, *demoFlag, subArgs)
 	case "status":
 		return cmdStatus(*deviceFlag, *demoFlag)
+	case "rename":
+		return cmdRename(subArgs)
 	case "udev-rule":
 		printUdevRule()
 		return nil
@@ -146,12 +148,8 @@ func runTUI(devicePath string, demo bool) error {
 func cmdOff(devicePath string, demo bool, args []string) error {
 	fs := flag.NewFlagSet("off", flag.ContinueOnError)
 	var zones multiZoneFlag
-	fs.Var(&zones, "zone", "Target zone(s): jargb1,jargb2,jargb3,jaf (default: all)")
+	fs.Var(&zones, "zone", "Target zone(s) or alias: jargb1,jargb2,jargb3,jaf (default: all)")
 	if err := fs.Parse(args); err != nil {
-		return err
-	}
-	targetIDs, err := resolveZoneSelection(zones)
-	if err != nil {
 		return err
 	}
 
@@ -162,6 +160,10 @@ func cmdOff(devicePath string, demo bool, args []string) error {
 	st, err := state.Load(cfgDir)
 	if err != nil {
 		st = state.DefaultState()
+	}
+	targetIDs, err := resolveZoneSelection(st, zones)
+	if err != nil {
+		return err
 	}
 	for _, id := range targetIDs {
 		zs := st.Zones[id]
@@ -190,7 +192,7 @@ func cmdColor(devicePath string, demo bool, args []string) error {
 	fs := flag.NewFlagSet("color", flag.ContinueOnError)
 	brightness := fs.Int("brightness", 100, "Brightness percentage (0-100)")
 	var zones multiZoneFlag
-	fs.Var(&zones, "zone", "Target zone(s): jargb1,jargb2,jargb3,jaf (default: all)")
+	fs.Var(&zones, "zone", "Target zone(s) or alias: jargb1,jargb2,jargb3,jaf (default: all)")
 
 	// Allow positional RRGGBB before or after flags.
 	reordered, positional := splitFlagsAndPositional(args, map[string]bool{"--brightness": true, "-brightness": true, "--zone": true, "-zone": true})
@@ -208,10 +210,6 @@ func cmdColor(devicePath string, demo bool, args []string) error {
 	if *brightness < 0 || *brightness > 100 {
 		return fmt.Errorf("brightness must be 0..100, got %d", *brightness)
 	}
-	targetIDs, err := resolveZoneSelection(zones)
-	if err != nil {
-		return err
-	}
 
 	cfgDir, err := state.ConfigDir()
 	if err != nil {
@@ -221,12 +219,16 @@ func cmdColor(devicePath string, demo bool, args []string) error {
 	if err != nil {
 		st = state.DefaultState()
 	}
+	targetIDs, err := resolveZoneSelection(st, zones)
+	if err != nil {
+		return err
+	}
 	for _, id := range targetIDs {
-		st.Zones[id] = state.ZoneState{
-			Enabled:    true,
-			Color:      rgb,
-			Brightness: *brightness,
-		}
+		zs := st.Zones[id]
+		zs.Enabled = true
+		zs.Color = rgb
+		zs.Brightness = *brightness
+		st.Zones[id] = zs
 	}
 
 	backend, _, err := openBackend(devicePath, demo, false)
@@ -353,10 +355,62 @@ func printStatusReport(info msi761.DeviceInfo, isDemo bool, cfgDir string, st st
 			if zs.Enabled {
 				status = "ON "
 			}
-			fmt.Printf("  %-7s : %s %s @ %3d%% (effective %s)\n",
-				spec.Label, status, zs.Color.Hex(), zs.Brightness, zs.Effective().Hex())
+			label := spec.Label
+			if zs.Alias != "" {
+				label = fmt.Sprintf("%s (%s)", spec.Label, zs.Alias)
+			}
+			fmt.Printf("  %-18s : %s %s @ %3d%% (effective %s)\n",
+				label, status, zs.Color.Hex(), zs.Brightness, zs.Effective().Hex())
 		}
 	}
+}
+
+func cmdRename(args []string) error {
+	fs := flag.NewFlagSet("rename", flag.ContinueOnError)
+	clearFlag := fs.Bool("clear", false, "Clear the alias for the specified zone")
+	reordered, positional := splitFlagsAndPositional(args, map[string]bool{})
+	if err := fs.Parse(reordered); err != nil {
+		return err
+	}
+	positional = append(positional, fs.Args()...)
+
+	var zoneTok, alias string
+	switch {
+	case *clearFlag && len(positional) == 1:
+		zoneTok = positional[0]
+		alias = ""
+	case !*clearFlag && len(positional) == 2:
+		zoneTok = positional[0]
+		alias = positional[1]
+	default:
+		return errors.New("usage: ledtui rename <zone> <alias> | ledtui rename <zone> --clear")
+	}
+
+	cfgDir, err := state.ConfigDir()
+	if err != nil {
+		return err
+	}
+	st, err := state.Load(cfgDir)
+	if err != nil {
+		st = state.DefaultState()
+	}
+	id, ok := st.ResolveZoneToken(zoneTok)
+	if !ok {
+		return fmt.Errorf("unknown zone or alias %q (valid: jargb1, jargb2, jargb3, jaf)", zoneTok)
+	}
+	spec, _ := msi761.ZoneSpecByID(id)
+	if err := st.SetAlias(id, alias); err != nil {
+		return err
+	}
+	if err := state.Save(cfgDir, st); err != nil {
+		return err
+	}
+	if saved := st.Zones[id].Alias; saved == "" {
+		fmt.Printf("Cleared alias for %s\n", spec.Label)
+	} else {
+		fmt.Printf("Renamed %s to %q\n", spec.Label, saved)
+	}
+	return nil
 }
 
 func printUdevRule() {
@@ -418,6 +472,7 @@ Usage:
   ledtui [global flags] apply            Apply saved state.json to hardware
   ledtui [global flags] restore [file]   Restore 290-byte 0x50 backup
   ledtui [global flags] status           Show device, permissions, and saved state
+  ledtui rename <zone> <alias|--clear>   Assign or clear a zone alias (used by --zone)
   ledtui udev-rule                       Print rootless udev rule setup commands
   ledtui systemd-unit                    Print boot-time systemd service setup
 
@@ -441,7 +496,7 @@ func (m *multiZoneFlag) Set(val string) error {
 	return nil
 }
 
-func resolveZoneSelection(inputs []string) ([]msi761.ZoneID, error) {
+func resolveZoneSelection(st state.AppState, inputs []string) ([]msi761.ZoneID, error) {
 	if len(inputs) == 0 {
 		all := msi761.AllZones()
 		out := make([]msi761.ZoneID, len(all))
@@ -453,13 +508,13 @@ func resolveZoneSelection(inputs []string) ([]msi761.ZoneID, error) {
 	seen := make(map[msi761.ZoneID]bool)
 	var out []msi761.ZoneID
 	for _, raw := range inputs {
-		spec, ok := msi761.ZoneSpecByID(msi761.ZoneID(raw))
+		id, ok := st.ResolveZoneToken(raw)
 		if !ok {
-			return nil, fmt.Errorf("unknown zone %q (valid: jargb1, jargb2, jargb3, jaf)", raw)
+			return nil, fmt.Errorf("unknown zone or alias %q (valid: jargb1, jargb2, jargb3, jaf)", raw)
 		}
-		if !seen[spec.ID] {
-			seen[spec.ID] = true
-			out = append(out, spec.ID)
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
 		}
 	}
 	return out, nil

@@ -51,6 +51,9 @@ ledtui --version
 ledtui off
 ledtui off --zone jaf,jargb1
 ledtui color 38BDF8 --brightness 60
+ledtui rename jargb1 case
+ledtui rename jargb3 cpu
+ledtui off --zone case
 ledtui apply
 ledtui restore
 ledtui systemd-unit
@@ -69,6 +72,7 @@ ledtui systemd-unit
 | `x` | 모든 존 즉시 끄기 |
 | `0`-`9` | 프리셋 색상 적용 (`0`은 끄기) |
 | `#` | `#RRGGBB` 16진수 색상 입력 (`Enter` 적용, `Esc` 취소) |
+| `n` | 선택한 존 별칭 설정 (`Enter` 저장, 빈 값 삭제, `Esc` 취소) |
 | `R` | 초기 `0x50` 백업(`factory_0x50.bin`) 복원 |
 | `s` | `~/.config/ledtui/state.json` 저장 |
 | `q` 또는 `Ctrl+C` | 상태 저장 후 종료 |

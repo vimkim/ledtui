@@ -51,6 +51,9 @@ ledtui --version
 ledtui off
 ledtui off --zone jaf,jargb1
 ledtui color 38BDF8 --brightness 60
+ledtui rename jargb1 case
+ledtui rename jargb3 cpu
+ledtui off --zone case
 ledtui apply
 ledtui restore
 ledtui systemd-unit
@@ -69,6 +72,7 @@ Interactive TUI keybindings:
 | `x` | Turn all zones off immediately |
 | `0`-`9` | Apply a preset color (`0` turns off) |
 | `#` | Enter `#RRGGBB` hex color (`Enter` applies, `Esc` cancels) |
+| `n` | Rename selected zone (`Enter` saves, empty clears, `Esc` cancels) |
 | `R` | Restore factory `0x50` backup (`factory_0x50.bin`) |
 | `s` | Write `~/.config/ledtui/state.json` |
 | `q` or `Ctrl+C` | Save state and quit |

@@ -7,6 +7,9 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/vimkim/ledtui/internal/msi761"
 )
@@ -18,6 +21,7 @@ const (
 
 // ZoneState stores the persistent configuration for a single ARGB header zone.
 type ZoneState struct {
+	Alias      string     `json:"alias,omitempty"`
 	Enabled    bool       `json:"enabled"`
 	Color      msi761.RGB `json:"color"`
 	Brightness int        `json:"brightness"`
@@ -64,6 +68,7 @@ func (s *AppState) Normalize() {
 		if !ok {
 			zs = DefaultZoneState()
 		}
+		zs.Alias = strings.TrimSpace(zs.Alias)
 		if zs.Brightness < 0 {
 			zs.Brightness = 0
 		}
@@ -72,6 +77,69 @@ func (s *AppState) Normalize() {
 		}
 		s.Zones[spec.ID] = zs
 	}
+}
+
+// SetAlias assigns or clears a human-friendly alias for a zone.
+func (s *AppState) SetAlias(id msi761.ZoneID, rawAlias string) error {
+	s.Normalize()
+	if _, ok := msi761.ZoneSpecByID(id); !ok {
+		return fmt.Errorf("unknown zone %q", id)
+	}
+	alias := strings.TrimSpace(rawAlias)
+	if alias == "" {
+		zs := s.Zones[id]
+		zs.Alias = ""
+		s.Zones[id] = zs
+		return nil
+	}
+	if strings.Contains(alias, ",") {
+		return errors.New("alias cannot contain commas")
+	}
+	if utf8.RuneCountInString(alias) > 24 {
+		return errors.New("alias must be 24 characters or fewer")
+	}
+	for _, other := range msi761.AllZones() {
+		if other.ID == id {
+			continue
+		}
+		otherAlias := s.Zones[other.ID].Alias
+		if strings.EqualFold(alias, string(other.ID)) ||
+			strings.EqualFold(alias, other.Label) ||
+			(otherAlias != "" && strings.EqualFold(alias, otherAlias)) {
+			return fmt.Errorf("alias %q conflicts with zone %s", alias, other.Label)
+		}
+	}
+	zs := s.Zones[id]
+	zs.Alias = alias
+	s.Zones[id] = zs
+	return nil
+}
+
+// ResolveZoneToken resolves a zone ID, hardware label, or configured alias (case-insensitive).
+func (s AppState) ResolveZoneToken(token string) (msi761.ZoneID, bool) {
+	norm := strings.TrimSpace(token)
+	if norm == "" {
+		return "", false
+	}
+	for _, spec := range msi761.AllZones() {
+		if strings.EqualFold(norm, string(spec.ID)) || strings.EqualFold(norm, spec.Label) {
+			return spec.ID, true
+		}
+		if alias := strings.TrimSpace(s.Zones[spec.ID].Alias); alias != "" && strings.EqualFold(norm, alias) {
+			return spec.ID, true
+		}
+	}
+	return "", false
+}
+
+// DisplayName returns the zone's configured alias if present, otherwise its hardware label.
+func (s AppState) DisplayName(spec msi761.ZoneSpec) string {
+	if zs, ok := s.Zones[spec.ID]; ok {
+		if alias := strings.TrimSpace(zs.Alias); alias != "" {
+			return alias
+		}
+	}
+	return spec.Label
 }
 
 // EffectiveColors computes the effective RGB values to send for every zone.
@@ -133,6 +201,7 @@ func Save(dir string, st AppState) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("mkdir %s: %w", dir, err)
 	}
+	chownToSudoUserIfRoot(dir)
 	data, err := json.MarshalIndent(st, "", "  ")
 	if err != nil {
 		return err
@@ -160,6 +229,7 @@ func Save(dir string, st AppState) error {
 		cleanup()
 		return err
 	}
+	chownToSudoUserIfRoot(tmpPath)
 	if err := os.Rename(tmpPath, StatePath(dir)); err != nil {
 		cleanup()
 		return err
@@ -188,10 +258,29 @@ func EnsureFactoryBackup(dir string, raw []byte) (bool, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return false, err
 	}
+	chownToSudoUserIfRoot(dir)
 	if err := os.WriteFile(p, pkt[:], 0o644); err != nil {
 		return false, err
 	}
+	chownToSudoUserIfRoot(p)
 	return true, nil
+}
+
+func chownToSudoUserIfRoot(path string) {
+	if os.Geteuid() != 0 {
+		return
+	}
+	uidStr := os.Getenv("SUDO_UID")
+	gidStr := os.Getenv("SUDO_GID")
+	if uidStr == "" || gidStr == "" {
+		return
+	}
+	uid, uerr := strconv.Atoi(uidStr)
+	gid, gerr := strconv.Atoi(gidStr)
+	if uerr != nil || gerr != nil || uid <= 0 || gid <= 0 {
+		return
+	}
+	_ = os.Chown(path, uid, gid)
 }
 
 // LoadFactoryBackup reads and validates factory_0x50.bin from dir.
