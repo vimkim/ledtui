@@ -32,10 +32,10 @@ ledtui --demo
 ledtui status
 ```
 
-To control `/dev/hidraw0` without `sudo`, print and apply the `wheel` udev rule once:
+To control `/dev/hidraw0` without `sudo`, install the `wheel` udev rule once (or run `ledtui udev-rule` to print it):
 
 ```sh
-ledtui udev-rule
+just setup-udev
 ```
 
 ## Usage and configuration
@@ -81,7 +81,7 @@ Files and boot persistence:
 
 - `~/.config/ledtui/state.json` stores each zone's enabled state, color, and brightness.
 - `~/.config/ledtui/factory_0x50.bin` captures the initial 290-byte `0x50` setup report once for `ledtui restore` and `R`.
-- `ledtui systemd-unit` prints a systemd oneshot unit that runs `ledtui apply` (or `ledtui off`) at boot.
+- `just setup-boot` registers a systemd oneshot service (`ledtui-apply.service`) to apply saved state on boot (`just remove-boot` removes it, `ledtui systemd-unit` prints the raw unit).
 - `scripts/probe_msi761.py` is a zero-dependency Python helper for low-level `0x50` dumps and testing.
 
 ## Development
@@ -90,6 +90,7 @@ Browse interactive tasks with `just --choose` or run the full check suite:
 
 ```sh
 just --choose
+just doctor
 just check
 just test
 just fmt

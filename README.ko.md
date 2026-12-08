@@ -32,10 +32,10 @@ ledtui --demo
 ledtui status
 ```
 
-`sudo` 없이 `/dev/hidraw0`을 제어하려면 `wheel` 그룹용 udev 규칙을 한 번만 출력해 적용하세요.
+`sudo` 없이 `/dev/hidraw0`을 제어하려면 `wheel` 그룹용 udev 규칙을 한 번 설치하세요(`ledtui udev-rule`로 명령어만 출력할 수도 있습니다).
 
 ```sh
-ledtui udev-rule
+just setup-udev
 ```
 
 ## 사용법과 설정
@@ -81,7 +81,7 @@ ledtui systemd-unit
 
 - `~/.config/ledtui/state.json`에 각 존의 활성화 여부, 색상, 밝기를 저장합니다.
 - `~/.config/ledtui/factory_0x50.bin`에 최초 290바이트 `0x50` 설정을 한 번만 보관해 `ledtui restore`와 `R` 복원에 사용합니다.
-- `ledtui systemd-unit`은 부팅 시 `ledtui apply`(또는 `ledtui off`)를 실행하는 systemd oneshot 서비스 구성을 출력합니다.
+- `just setup-boot`는 부팅 시 저장된 상태를 적용하는 systemd oneshot 서비스(`ledtui-apply.service`)를 등록합니다(`just remove-boot`로 제거, `ledtui systemd-unit`으로 원본 유닛 출력).
 - `scripts/probe_msi761.py`는 표준 라이브러리만 사용해 `0x50` 덤프와 저수준 패킷을 점검하는 Python 보조 스크립트입니다.
 
 ## 개발
@@ -90,6 +90,7 @@ ledtui systemd-unit
 
 ```sh
 just --choose
+just doctor
 just check
 just test
 just fmt

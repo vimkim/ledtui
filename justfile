@@ -37,6 +37,22 @@ demo:
 status:
     go run ./cmd/ledtui status
 
+# Install udev rule for rootless hidraw access (wheel group)
+setup-udev:
+    ./scripts/setup-udev.sh
+
+# Register systemd oneshot service to apply saved RGB state on boot
+setup-boot mode="apply":
+    ./scripts/setup-boot.sh {{mode}}
+
+# Disable and remove the boot-time systemd service
+remove-boot:
+    ./scripts/remove-boot.sh
+
+# Check binary, hardware access, udev rule, and boot service health
+doctor:
+    ./scripts/doctor.sh
+
 # Remove local build artifacts
 clean:
     rm -f ledtui
