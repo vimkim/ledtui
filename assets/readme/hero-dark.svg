@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="1200" height="240" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">ledtui - Motherboard ARGB control over Linux hidraw</title>
+  <desc id="hero-desc">Editorial dark-theme banner for ledtui showing direct MSI Mystic Light 0db0:0076 USB HID control across four motherboard ARGB zones.</desc>
+
+  <rect x="1" y="1" width="1198" height="238" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Left column -->
+  <rect x="44" y="42" width="4" height="156" rx="2" fill="#2dd4bf"/>
+
+  <text x="66" y="62" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e">LINUX HIDRAW · MSI 0DB0:0076</text>
+  <text x="66" y="122" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="54" font-weight="700" fill="#f0f6fc">ledtui</text>
+  <text x="66" y="160" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="22" fill="#c9d1d9">Motherboard ARGB control over Linux hidraw</text>
+  <text x="66" y="194" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e">0x50 (290B) + 0x51 (727B) · save=0x00</text>
+
+  <!-- Right column: CLI + 4-zone status motif -->
+  <rect x="632" y="34" width="524" height="172" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="654" y="62" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18"><tspan fill="#2dd4bf" font-weight="700">$</tspan><tspan fill="#f0f6fc"> ledtui off --zone jargb1</tspan></text>
+  <line x1="632" y1="76" x2="1156" y2="76" stroke="#30363d" stroke-width="1"/>
+
+  <circle cx="662" cy="98" r="5" fill="none" stroke="#8b949e" stroke-width="1.5"/>
+  <text x="682" y="104" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#c9d1d9">JARGB_1</text>
+  <text x="830" y="104" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e">OFF</text>
+  <text x="920" y="104" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e">#000000</text>
+
+  <circle cx="662" cy="126" r="5" fill="#2dd4bf"/>
+  <text x="682" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#f0f6fc" font-weight="600">JARGB_2</text>
+  <text x="830" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#2dd4bf" font-weight="600">ON</text>
+  <text x="920" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#c9d1d9">#2DD4BF</text>
+
+  <circle cx="662" cy="154" r="5" fill="#2dd4bf"/>
+  <text x="682" y="160" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#f0f6fc" font-weight="600">JARGB_3</text>
+  <text x="830" y="160" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#2dd4bf" font-weight="600">ON</text>
+  <text x="920" y="160" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#c9d1d9">#2DD4BF</text>
+
+  <circle cx="662" cy="182" r="5" fill="none" stroke="#8b949e" stroke-width="1.5"/>
+  <text x="682" y="188" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#c9d1d9">JAF</text>
+  <text x="830" y="188" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e">OFF</text>
+  <text x="920" y="188" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#8b949e">#000000</text>
+</svg>

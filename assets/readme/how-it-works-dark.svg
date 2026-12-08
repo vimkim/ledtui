@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">ledtui data flow from CLI/TUI to Linux hidraw</title>
+  <desc id="flow-desc">Dark-theme four-stage data flow: cmd/ledtui and Bubble Tea TUI read and write internal/state, encode 0x50 (290B) and 0x51 (727B) packets in internal/msi761, and transmit via ioctl to /dev/hidraw0 with save byte cleared to 0x00.</desc>
+
+  <rect x="1" y="1" width="1198" height="318" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+
+  <!-- Header -->
+  <text x="44" y="42" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" font-weight="700" fill="#2dd4bf">HOW IT WORKS</text>
+  <text x="200" y="42" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#8b949e">Volatile HID feature-report flow</text>
+
+  <!-- Stage 1 -->
+  <rect x="44" y="66" width="248" height="172" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <rect x="44" y="66" width="248" height="4" rx="2" fill="#2dd4bf"/>
+  <text x="64" y="102" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="20" font-weight="700" fill="#f0f6fc">1. CLI and TUI</text>
+  <text x="64" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#2dd4bf">cmd/ledtui</text>
+  <line x1="64" y1="150" x2="272" y2="150" stroke="#30363d" stroke-width="1"/>
+  <text x="64" y="180" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#c9d1d9">Bubble Tea UI</text>
+  <text x="64" y="210" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#8b949e">off / color / apply</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="296" y1="152" x2="318" y2="152" stroke="#2dd4bf" stroke-width="2"/>
+  <polygon points="318,146 328,152 318,158" fill="#2dd4bf"/>
+
+  <!-- Stage 2 -->
+  <rect x="332" y="66" width="248" height="172" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <rect x="332" y="66" width="248" height="4" rx="2" fill="#2dd4bf"/>
+  <text x="352" y="102" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="20" font-weight="700" fill="#f0f6fc">2. Local state</text>
+  <text x="352" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#2dd4bf">internal/state</text>
+  <line x1="352" y1="150" x2="560" y2="150" stroke="#30363d" stroke-width="1"/>
+  <text x="352" y="180" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#c9d1d9">state.json</text>
+  <text x="352" y="210" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#8b949e">factory_0x50.bin</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="584" y1="152" x2="606" y2="152" stroke="#2dd4bf" stroke-width="2"/>
+  <polygon points="606,146 616,152 606,158" fill="#2dd4bf"/>
+
+  <!-- Stage 3 -->
+  <rect x="620" y="66" width="248" height="172" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <rect x="620" y="66" width="248" height="4" rx="2" fill="#2dd4bf"/>
+  <text x="640" y="102" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="20" font-weight="700" fill="#f0f6fc">3. HID packets</text>
+  <text x="640" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#2dd4bf">internal/msi761</text>
+  <line x1="640" y1="150" x2="848" y2="150" stroke="#30363d" stroke-width="1"/>
+  <text x="640" y="180" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#c9d1d9">0x50 setup (290B)</text>
+  <text x="640" y="210" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#8b949e">0x51 zones (727B)</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="872" y1="152" x2="894" y2="152" stroke="#2dd4bf" stroke-width="2"/>
+  <polygon points="894,146 904,152 894,158" fill="#2dd4bf"/>
+
+  <!-- Stage 4 -->
+  <rect x="908" y="66" width="248" height="172" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <rect x="908" y="66" width="248" height="4" rx="2" fill="#2dd4bf"/>
+  <text x="928" y="102" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="20" font-weight="700" fill="#f0f6fc">4. Motherboard</text>
+  <text x="928" y="132" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#2dd4bf">/dev/hidraw0</text>
+  <line x1="928" y1="150" x2="1136" y2="150" stroke="#30363d" stroke-width="1"/>
+  <text x="928" y="180" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#c9d1d9">JARGB_1 / 2 / 3</text>
+  <text x="928" y="210" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif" font-size="18" fill="#8b949e">JAF (240 LEDs/ch)</text>
+
+  <!-- Bottom invariant bar -->
+  <rect x="44" y="256" width="1112" height="40" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <text x="64" y="282" font-family="ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, monospace" font-size="18" fill="#c9d1d9">Linux HIDIOCGFEATURE / HIDIOCSFEATURE · byte[289]=0x00 (volatile, no EEPROM write)</text>
+</svg>

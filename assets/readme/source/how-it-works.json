@@ -1,0 +1,76 @@
+{
+  "type": "dataflow",
+  "title": "ledtui - Volatile HID feature-report flow",
+  "repo": "github.com/vimkim/ledtui",
+  "nodes": [
+    {
+      "id": "entrypoint",
+      "label": "1. CLI and TUI",
+      "symbol": "cmd/ledtui",
+      "sources": [
+        "cmd/ledtui/main.go",
+        "internal/tui/model.go",
+        "internal/tui/view.go"
+      ],
+      "details": [
+        "Bubble Tea interactive TUI",
+        "off / color / apply / restore subcommands"
+      ]
+    },
+    {
+      "id": "state",
+      "label": "2. Local state",
+      "symbol": "internal/state",
+      "sources": [
+        "internal/state/state.go"
+      ],
+      "details": [
+        "~/.config/ledtui/state.json",
+        "~/.config/ledtui/factory_0x50.bin"
+      ]
+    },
+    {
+      "id": "protocol",
+      "label": "3. HID packets",
+      "symbol": "internal/msi761",
+      "sources": [
+        "internal/msi761/discover.go",
+        "internal/msi761/protocol.go",
+        "internal/msi761/hidraw_linux.go"
+      ],
+      "details": [
+        "0x50 direct setup (290 bytes, byte[289]=0x00)",
+        "0x51 per-LED zone frames (727 bytes)"
+      ]
+    },
+    {
+      "id": "hardware",
+      "label": "4. Motherboard",
+      "symbol": "/dev/hidraw0",
+      "sources": [
+        "/sys/class/hidraw/hidraw*/device/uevent"
+      ],
+      "details": [
+        "MSI Mystic Light 0db0:0076",
+        "JARGB_1, JARGB_2, JARGB_3, JAF (240 LEDs/channel)"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "entrypoint",
+      "to": "state",
+      "label": "Load and save zone state"
+    },
+    {
+      "from": "state",
+      "to": "protocol",
+      "label": "Effective RGB per zone"
+    },
+    {
+      "from": "protocol",
+      "to": "hardware",
+      "label": "HIDIOCGFEATURE / HIDIOCSFEATURE"
+    }
+  ]
+}
