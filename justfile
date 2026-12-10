@@ -53,6 +53,10 @@ remove-boot:
 doctor:
     ./scripts/doctor.sh
 
+# Regenerate README How it works SVGs with Archify
+readme-diagrams:
+    ./scripts/readme-diagrams.sh
+
 # Remove local build artifacts
 clean:
     rm -f ledtui

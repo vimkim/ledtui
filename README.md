@@ -16,26 +16,27 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/how-it-works-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/how-it-works-light.svg">
-    <img src="./assets/readme/how-it-works-light.svg" width="100%" alt="ledtui data flow from cmd/ledtui through internal/state and internal/msi761 to /dev/hidraw0">
+    <img src="./assets/readme/how-it-works-light.svg" width="100%" alt="ledtui data flow from the CLI and TUI through state.json and the internal/msi761 HID driver to /dev/hidraw0">
   </picture>
 </p>
 
-`cmd/ledtui` and the `internal/tui` interface update per-zone RGB and brightness settings in `~/.config/ledtui/state.json` and pass the effective colors to `internal/msi761`. The driver discovers `0db0:0076` under `/sys/class/hidraw`, sends the 290-byte `0x50` direct-mode setup report followed by 727-byte `0x51` per-LED zone frames (`JARGB_1`, `JARGB_2`, `JARGB_3`, `JAF`), and keeps `byte[289]` at `0x00` so nothing writes to MCU flash.
+The CLI in `cmd/ledtui` and the TUI in `internal/tui` save each zone's color, brightness, and alias to `~/.config/ledtui/state.json`, then pass the effective colors to the `internal/msi761` driver. The driver finds `0db0:0076` under `/sys/class/hidraw`, sends one 290-byte `0x50` direct-mode setup report, and then sends one 727-byte `0x51` frame per zone: `JARGB_1`, `JARGB_2`, `JARGB_3`, and `JAF`. Every `0x50` write keeps `byte[289]` at `0x00`, so `ledtui` writes nothing to MCU flash.
 
 ## Quickstart
 
-Install to `~/.local/bin/ledtui` and verify detection:
+Install `ledtui` to `~/.local/bin`, try the simulated TUI, and pick other tasks from the menu:
 
 ```sh
 just install
 ledtui --demo
-ledtui status
+just --choose
 ```
 
-To control `/dev/hidraw0` without `sudo`, install the `wheel` udev rule once (or run `ledtui udev-rule` to print it):
+On a board with `0db0:0076`, install the `wheel` udev rule once so `ledtui` can open `/dev/hidraw0` without `sudo`, then check detection. `ledtui udev-rule` prints the rule instead of installing it.
 
 ```sh
 just setup-udev
+ledtui status
 ```
 
 ## Usage and configuration
@@ -79,9 +80,9 @@ Interactive TUI keybindings:
 
 Files and boot persistence:
 
-- `~/.config/ledtui/state.json` stores each zone's enabled state, color, and brightness.
+- `~/.config/ledtui/state.json` stores each zone's enabled state, color, brightness, and alias.
 - `~/.config/ledtui/factory_0x50.bin` captures the initial 290-byte `0x50` setup report once for `ledtui restore` and `R`.
-- `just setup-boot` registers a systemd oneshot service (`ledtui-apply.service`) to apply saved state on boot (`just remove-boot` removes it, `ledtui systemd-unit` prints the raw unit).
+- `just setup-boot` registers the systemd oneshot service `ledtui-apply.service`, which applies saved state on boot. `just remove-boot` removes it, and `ledtui systemd-unit` prints the raw unit.
 - `scripts/probe_msi761.py` is a zero-dependency Python helper for low-level `0x50` dumps and testing.
 
 ## Development
@@ -97,4 +98,12 @@ just fmt
 just build
 ```
 
-The diagram source specification lives at `assets/readme/source/how-it-works.json`.
+The How it works diagram comes from `assets/readme/source/how-it-works.json`. After you edit it, regenerate both SVGs with Archify. Set `ARCHIFY` if the Archify skill is not in `~/.claude/skills/archify`.
+
+```sh
+just readme-diagrams
+```
+
+## License
+
+The repository does not include a license file yet.

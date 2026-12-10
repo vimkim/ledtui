@@ -16,26 +16,27 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/how-it-works-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="./assets/readme/how-it-works-light.svg">
-    <img src="./assets/readme/how-it-works-light.svg" width="100%" alt="cmd/ledtui에서 internal/state와 internal/msi761을 거쳐 /dev/hidraw0으로 전달되는 데이터 흐름">
+    <img src="./assets/readme/how-it-works-light.svg" width="100%" alt="ledtui 데이터 흐름: CLI와 TUI가 state.json에 저장한 색상이 internal/msi761 HID 드라이버를 거쳐 /dev/hidraw0으로 전달된다">
   </picture>
 </p>
 
-`cmd/ledtui`와 `internal/tui` 화면이 존별 색상과 밝기를 `~/.config/ledtui/state.json`에 저장하고 실제 출력 색상을 `internal/msi761`로 넘깁니다. 드라이버는 `/sys/class/hidraw`에서 `0db0:0076` 장치를 찾은 뒤 290바이트 `0x50` 설정 리포트와 727바이트 `0x51` 존별 프레임(`JARGB_1`, `JARGB_2`, `JARGB_3`, `JAF`)을 전송하며, `byte[289]`를 항상 `0x00`으로 유지해 MCU 플래시에는 기록하지 않습니다.
+`cmd/ledtui`의 CLI와 `internal/tui`의 TUI는 존마다 색상, 밝기, 별칭을 `~/.config/ledtui/state.json`에 저장하고, 실제로 낼 색상을 `internal/msi761` 드라이버로 넘깁니다. 드라이버는 `/sys/class/hidraw`에서 `0db0:0076` 장치를 찾아 290바이트 `0x50` 다이렉트 모드 설정 리포트를 한 번 보내고, 이어서 `JARGB_1`, `JARGB_2`, `JARGB_3`, `JAF` 존마다 727바이트 `0x51` 프레임을 하나씩 보냅니다. `0x50`을 쓸 때는 항상 `byte[289]`를 `0x00`으로 두므로 MCU 플래시에는 아무것도 기록하지 않습니다.
 
 ## 빠른 시작
 
-`~/.local/bin/ledtui`에 설치하고 장치 인식 상태를 확인합니다.
+`ledtui`를 `~/.local/bin`에 설치하고, 시뮬레이션 TUI를 띄워 본 뒤 메뉴에서 다른 작업을 고르세요.
 
 ```sh
 just install
 ledtui --demo
-ledtui status
+just --choose
 ```
 
-`sudo` 없이 `/dev/hidraw0`을 제어하려면 `wheel` 그룹용 udev 규칙을 한 번 설치하세요(`ledtui udev-rule`로 명령어만 출력할 수도 있습니다).
+`0db0:0076` 보드에서는 `wheel` 그룹용 udev 규칙을 한 번 설치해 두면 `sudo` 없이 `/dev/hidraw0`을 열 수 있습니다. 설치한 뒤 장치 인식 상태를 확인하세요. 규칙을 설치하지 않고 내용만 보려면 `ledtui udev-rule`을 실행합니다.
 
 ```sh
 just setup-udev
+ledtui status
 ```
 
 ## 사용법과 설정
@@ -79,9 +80,9 @@ ledtui systemd-unit
 
 설정 파일과 부팅 적용:
 
-- `~/.config/ledtui/state.json`에 각 존의 활성화 여부, 색상, 밝기를 저장합니다.
+- `~/.config/ledtui/state.json`에 각 존의 활성화 여부, 색상, 밝기, 별칭을 저장합니다.
 - `~/.config/ledtui/factory_0x50.bin`에 최초 290바이트 `0x50` 설정을 한 번만 보관해 `ledtui restore`와 `R` 복원에 사용합니다.
-- `just setup-boot`는 부팅 시 저장된 상태를 적용하는 systemd oneshot 서비스(`ledtui-apply.service`)를 등록합니다(`just remove-boot`로 제거, `ledtui systemd-unit`으로 원본 유닛 출력).
+- `just setup-boot`는 systemd oneshot 서비스 `ledtui-apply.service`를 등록해 부팅할 때 저장된 상태를 적용합니다. `just remove-boot`로 제거하고, `ledtui systemd-unit`으로 원본 유닛을 출력합니다.
 - `scripts/probe_msi761.py`는 표준 라이브러리만 사용해 `0x50` 덤프와 저수준 패킷을 점검하는 Python 보조 스크립트입니다.
 
 ## 개발
@@ -97,4 +98,12 @@ just fmt
 just build
 ```
 
-다이어그램 원본 사양은 `assets/readme/source/how-it-works.json`에 있습니다.
+동작 방식 다이어그램의 원본은 `assets/readme/source/how-it-works.json`입니다. 이 파일을 고친 뒤에는 Archify로 SVG 두 개를 다시 만드세요. Archify 스킬이 `~/.claude/skills/archify`에 없으면 `ARCHIFY`를 지정합니다.
+
+```sh
+just readme-diagrams
+```
+
+## 라이선스
+
+아직 저장소에 라이선스 파일이 없습니다.

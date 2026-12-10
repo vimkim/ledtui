@@ -1,76 +1,125 @@
 {
-  "type": "dataflow",
-  "title": "ledtui - Volatile HID feature-report flow",
-  "repo": "github.com/vimkim/ledtui",
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "ledtui volatile HID feature-report flow",
+    "output": ".archify/how-it-works.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/vimkim/ledtui.git",
+      "provider": "github",
+      "revision": "698a9acbe97a5f95a4fc7f55f097be0dc5160e7a"
+    }
+  },
+  "stages": [
+    { "label": "Input" },
+    { "label": "Local state" },
+    { "label": "Encode" },
+    { "label": "Device" }
+  ],
   "nodes": [
     {
-      "id": "entrypoint",
-      "label": "1. CLI and TUI",
-      "symbol": "cmd/ledtui",
+      "id": "cli",
+      "type": "frontend",
+      "label": "CLI",
+      "sublabel": "cmd/ledtui",
+      "tag": "off / color / apply",
+      "stage": 0,
+      "row": 0,
       "sources": [
-        "cmd/ledtui/main.go",
-        "internal/tui/model.go",
-        "internal/tui/view.go"
-      ],
-      "details": [
-        "Bubble Tea interactive TUI",
-        "off / color / apply / restore subcommands"
+        { "path": "cmd/ledtui/main.go", "line": 27, "end_line": 79, "label": "subcommand dispatch" },
+        { "path": "cmd/ledtui/main.go", "line": 148, "end_line": 189, "label": "cmdOff saves and applies" }
+      ]
+    },
+    {
+      "id": "tui",
+      "type": "frontend",
+      "label": "TUI",
+      "sublabel": "internal/tui",
+      "tag": "Bubble Tea",
+      "stage": 0,
+      "row": 1,
+      "sources": [
+        { "path": "internal/tui/model.go", "line": 405, "end_line": 421, "label": "applyHardware" }
       ]
     },
     {
       "id": "state",
-      "label": "2. Local state",
-      "symbol": "internal/state",
+      "type": "database",
+      "label": "state.json",
+      "sublabel": "internal/state",
+      "tag": "zones, aliases",
+      "stage": 1,
+      "row": 0,
       "sources": [
-        "internal/state/state.go"
-      ],
-      "details": [
-        "~/.config/ledtui/state.json",
-        "~/.config/ledtui/factory_0x50.bin"
+        { "path": "internal/state/state.go", "line": 146, "end_line": 156, "label": "EffectiveColors" },
+        { "path": "internal/state/state.go", "line": 181, "end_line": 238, "label": "Load and Save" }
       ]
     },
     {
-      "id": "protocol",
-      "label": "3. HID packets",
-      "symbol": "internal/msi761",
+      "id": "factory",
+      "type": "database",
+      "label": "factory_0x50.bin",
+      "sublabel": "first 0x50 read",
+      "tag": "restore source",
+      "stage": 1,
+      "row": 1,
       "sources": [
-        "internal/msi761/discover.go",
-        "internal/msi761/protocol.go",
-        "internal/msi761/hidraw_linux.go"
-      ],
-      "details": [
-        "0x50 direct setup (290 bytes, byte[289]=0x00)",
-        "0x51 per-LED zone frames (727 bytes)"
+        { "path": "cmd/ledtui/main.go", "line": 99, "end_line": 109, "label": "ensureFactoryBackupIfMissing" },
+        { "path": "internal/state/state.go", "line": 241, "end_line": 293, "label": "backup read and write" }
       ]
     },
     {
-      "id": "hardware",
-      "label": "4. Motherboard",
-      "symbol": "/dev/hidraw0",
+      "id": "driver",
+      "type": "backend",
+      "label": "HID driver",
+      "sublabel": "internal/msi761",
+      "tag": "byte[289]=0x00",
+      "stage": 2,
+      "row": 0,
       "sources": [
-        "/sys/class/hidraw/hidraw*/device/uevent"
-      ],
-      "details": [
-        "MSI Mystic Light 0db0:0076",
-        "JARGB_1, JARGB_2, JARGB_3, JAF (240 LEDs/channel)"
+        { "path": "internal/msi761/protocol.go", "line": 115, "end_line": 162, "label": "0x50 and 0x51 packets" },
+        { "path": "internal/msi761/hidraw_linux.go", "line": 82, "end_line": 139, "label": "handshake, apply, restore" }
+      ]
+    },
+    {
+      "id": "board",
+      "type": "external",
+      "label": "/dev/hidraw0",
+      "sublabel": "MSI 0db0:0076",
+      "tag": "JARGB_1-3, JAF",
+      "stage": 3,
+      "row": 0,
+      "sources": [
+        { "path": "internal/msi761/discover.go", "line": 36, "end_line": 91, "label": "sysfs discovery" },
+        { "path": "internal/msi761/protocol.go", "line": 68, "end_line": 89, "label": "zone headers" }
       ]
     }
   ],
-  "edges": [
+  "flows": [
+    { "id": "cli-save", "from": "cli", "to": "state", "label": "zone edits" },
+    { "id": "tui-save", "from": "tui", "to": "state", "label": "zone edits" },
+    { "id": "effective", "from": "state", "to": "driver", "label": "effective RGB", "variant": "emphasis" },
+    { "id": "restore", "from": "factory", "to": "driver", "label": "restore 0x50" },
+    { "id": "ioctl", "from": "driver", "to": "board", "label": "0x50 + 0x51 ioctl", "variant": "emphasis" }
+  ],
+  "cards": [
     {
-      "from": "entrypoint",
-      "to": "state",
-      "label": "Load and save zone state"
+      "dot": "emerald",
+      "title": "Volatile writes",
+      "items": [
+        "HIDIOCSFEATURE sends the 290-byte 0x50 direct setup once, then one 727-byte 0x51 frame per zone",
+        "byte[289] stays 0x00 on setup and restore, so nothing is saved to MCU flash"
+      ]
     },
     {
-      "from": "state",
-      "to": "protocol",
-      "label": "Effective RGB per zone"
-    },
-    {
-      "from": "protocol",
-      "to": "hardware",
-      "label": "HIDIOCGFEATURE / HIDIOCSFEATURE"
+      "dot": "slate",
+      "title": "Factory backup",
+      "items": [
+        "On first hardware use, the CLI or TUI reads the current 0x50 report and saves it once",
+        "ledtui restore and the R key send that report back"
+      ]
     }
   ]
 }
